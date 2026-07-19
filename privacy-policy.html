@@ -25,7 +25,7 @@
 <p>This Privacy Policy applies to <strong>LiveLingo</strong> (hereinafter referred to as the "Extension"), a Chrome browser extension designed for Facebook Page administrators, operated by the developer <strong>hujun</strong> (hereinafter referred to as the "Service Provider").</p>
 
 <div class="highlight-box">
-  <strong>Summary:</strong> This Extension reads comments from your authorized Facebook Pages and translates them into Chinese via the DeepSeek API. All data is stored locally in your browser only — it is never uploaded to our servers.
+  <strong>Summary:</strong> This Extension reads comments from your authorized Facebook Pages and translates them into Chinese via the DeepSeek API. Translation results are cached in a Cloudflare D1 database (remote) and your browser's local storage to improve performance across devices. No Facebook access tokens or personal identity data are stored remotely.
 </div>
 
 <h2>1. Extension Functionality</h2>
@@ -54,7 +54,8 @@
   <li><strong>Facebook User ID</strong> — Used to verify your identity and permissions</li>
   <li><strong>Page Access Tokens</strong> — Used to access the Facebook Graph API</li>
   <li><strong>Comment Content</strong> — Text from comments on your selected posts or live videos</li>
-  <li><strong>Browser Local Storage</strong> — Application state and translation cache stored in Chrome's <code>chrome.storage.local</code></li>
+  <li><strong>Translation Cache (Local)</strong> — Recently translated results stored in Chrome's <code>chrome.storage.local</code> for instant access</li>
+  <li><strong>Translation Cache (Remote)</strong> — Translated results stored in a Cloudflare D1 database to enable cross-device access. This cache contains only the original comment text and its translation, with no personal identity information.</li>
 </ul>
 
 <h2>3. How We Use the Information</h2>
@@ -62,7 +63,7 @@
 <ul>
   <li><strong>Display Comments</strong> — Show comments from your selected posts and live videos in the side panel</li>
   <li><strong>Translate Comments</strong> — Send comment text to the DeepSeek API for Chinese translation</li>
-  <li><strong>Cache Translations</strong> — Store translation results locally: 8 hours for live video comments, 24 hours for post comments, to reduce redundant translations</li>
+  <li><strong>Cache Translations</strong> — Store translation results in both local browser storage and a Cloudflare D1 database: 8 hours for live video comments, 24 hours for post comments. The remote cache enables access to previously translated comments across different devices.</li>
 </ul>
 
 <h2>4. Information Transfer and Sharing</h2>
@@ -76,10 +77,10 @@
     <br>Data types: User ID, Page tokens, comment content
   </li>
   <li>
-    <strong>Cloudflare Worker</strong> (fb-token-proxy.teahouse618.workers.dev)
-    <br>Purpose: Proxy for token exchange and translation requests
-    <br>Data types: Short-lived Facebook token (for exchange), comment text (for forwarding to translation API)
-    <br>Note: This Worker acts solely as a relay and does not persistently store any data
+    <strong>Cloudflare Worker + D1 Database</strong> (fb-token-proxy.teahouse618.workers.dev)
+    <br>Purpose: Token exchange proxy, translation request relay, and cross-device translation cache
+    <br>Data types: Short-lived Facebook token (for exchange), comment text (for forwarding to translation API), translated results (stored in D1 database)
+    <br>Note: The Cloudflare Worker relays requests and stores translated text in a D1 database with automatic expiration (8h for live, 24h for posts). No Facebook access tokens or personal identity information are stored in the database.
   </li>
   <li>
     <strong>DeepSeek API</strong> (api.deepseek.com)
@@ -91,16 +92,17 @@
 
 <h3>4.2 Data Storage Location</h3>
 <ul>
-  <li><strong>Chrome Browser Local Storage</strong> — All application state, access tokens, and translation caches are stored exclusively in your local browser</li>
-  <li><strong>No Remote Server Storage</strong> — We do not operate any backend database; no user data is stored on any remote server</li>
+  <li><strong>Chrome Browser Local Storage</strong> — Application state, access tokens, and recently translated comments are stored in your local browser for instant access</li>
+  <li><strong>Cloudflare D1 Database</strong> — Translated comment text (original + translation) is stored in a Cloudflare D1 database to enable cross-device access. This database contains only non-personally-identifiable translation data. Access tokens and user IDs are never stored in the remote database.</li>
 </ul>
 
 <h2>5. Data Retention</h2>
 <ul>
-  <li><strong>Translation Cache:</strong> Live video comments are cleared after 8 hours; post comments are cleared after 24 hours</li>
-  <li><strong>Application State:</strong> Retained in browser local storage until you uninstall the Extension or manually clear browser data</li>
-  <li><strong>Access Tokens:</strong> Stored locally; you can clear them at any time by clicking "Logout" in the Extension</li>
-  <li><strong>Uninstalling:</strong> Uninstalling the Extension automatically removes all locally stored data</li>
+  <li><strong>Translation Cache (Local):</strong> Live video comments are cleared after 8 hours; post comments are cleared after 24 hours. Cleared automatically by the Extension's background service.</li>
+  <li><strong>Translation Cache (D1 Database):</strong> Live video comments are automatically deleted from the remote database after 8 hours; post comments after 24 hours. Expired entries are cleaned up automatically by the Cloudflare Worker.</li>
+  <li><strong>Application State:</strong> Retained in browser local storage until you uninstall the Extension or manually clear browser data.</li>
+  <li><strong>Access Tokens:</strong> Stored locally; you can clear them at any time by clicking "Logout" in the Extension.</li>
+  <li><strong>Uninstalling:</strong> Uninstalling the Extension automatically removes all locally stored data. Remote D1 cache will expire naturally based on the TTL settings above, or you can request immediate deletion by contacting us.</li>
 </ul>
 
 <h2>6. Your Rights</h2>
@@ -109,10 +111,11 @@
   <li><strong>Right to Access:</strong> You can view all retrieved comments within the Extension's side panel</li>
   <li><strong>Right to Deletion:</strong> You can delete your data by:
     <ul>
-      <li>Clicking "Logout" in the Extension to clear access tokens</li>
-      <li>Uninstalling the Chrome Extension</li>
+      <li>Clicking "Logout" in the Extension to clear local access tokens</li>
+      <li>Uninstalling the Chrome Extension to clear all local data</li>
       <li>Clearing extension storage in Chrome settings (chrome://settings/content/all → find the Extension → clear data)</li>
-      <li>Contacting us via email (see below) to request deletion</li>
+      <li>Contacting us via email to request deletion of the remote D1 cache</li>
+      <li>Using the automated data deletion endpoint: <code>https://fb-token-proxy.teahouse618.workers.dev/delete-all</code> (GET request)</li>
     </ul>
   </li>
   <li><strong>Revoke Authorization:</strong> You can revoke the app's permissions in Facebook settings (Facebook Settings → Apps and Websites → remove this app)</li>
@@ -124,8 +127,10 @@
 <h2>8. Security Measures</h2>
 <ul>
   <li>All network communications are encrypted via HTTPS</li>
-  <li>Access tokens are stored only in your local browser and never uploaded to our servers</li>
+  <li>Access tokens are stored only in your local browser and never uploaded to the remote database</li>
   <li>The Cloudflare Worker uses a whitelist mechanism to restrict translation service access to authorized Facebook users only</li>
+  <li>The D1 database stores only non-personally-identifiable translation data (original comment text and its translation)</li>
+  <li>All cached data in the D1 database automatically expires based on TTL settings (8h live / 24h post)</li>
   <li>The Extension contains no analytics SDKs or third-party tracking code</li>
 </ul>
 

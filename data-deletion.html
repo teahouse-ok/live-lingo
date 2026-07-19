@@ -32,15 +32,20 @@
 
 <div class="card">
   <h3>📌 Data Stored by the Extension</h3>
-  <p>LiveLingo is a Chrome browser extension. <strong>All data is stored exclusively in your local Chrome browser storage</strong>. We do not operate any remote servers that store your personal data. Specifically, the Extension stores:</p>
+  <p>LiveLingo stores data in two locations:</p>
+  <p><strong>📍 Local (Chrome Browser Storage):</strong></p>
   <ul>
     <li><strong>Facebook Access Token</strong> — Used to access the Facebook API</li>
     <li><strong>Facebook User ID</strong> — Used to identify your account</li>
     <li><strong>Page Access Tokens</strong> — Used to read data from your managed Pages</li>
-    <li><strong>Translation Cache</strong> — Translated comments (8-hour TTL for live videos, 24-hour TTL for posts)</li>
+    <li><strong>Translation Cache (Local)</strong> — Recently translated comments for instant access</li>
     <li><strong>Application State</strong> — Your selected monitoring target and other settings</li>
   </ul>
-  <p><strong>Note:</strong> The Extension does not upload your data to any remote database. The Cloudflare Worker proxy acts solely as a request relay and does not persistently store any data.</p>
+  <p><strong>📍 Remote (Cloudflare D1 Database):</strong></p>
+  <ul>
+    <li><strong>Translation Cache (Remote)</strong> — Translated comment text (original + translation) stored for cross-device access. Automatically expires after 8 hours (live) or 24 hours (posts).</li>
+  </ul>
+  <p><strong>Note:</strong> The remote D1 database stores only non-personally-identifiable translation data. No Facebook access tokens or user IDs are stored in the remote database.</p>
 </div>
 
 <h2>How to Delete Your Data</h2>
@@ -65,6 +70,13 @@
 
   <div class="step">
     <div class="step-num">4</div>
+    <div class="step-content"><strong>Clear Remote D1 Cache</strong> — Visit the following URL in your browser to immediately delete all cached translations from the remote database:<br>
+    <code>https://fb-token-proxy.teahouse618.workers.dev/delete-all</code><br>
+    <span style="font-size:13px;color:#666;">A JSON response will confirm the number of deleted records.</span></div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">5</div>
     <div class="step-content"><strong>Revoke Facebook Authorization</strong> — Go to Facebook Settings → Apps and Websites → find LiveLingo → click "Remove" to revoke the app's access permissions</div>
   </div>
 </div>
@@ -95,10 +107,11 @@
 </div>
 
 <div id="noConfirmation">
-  <p>Since all data is stored locally in your browser, the most effective way to delete your data is:</p>
+  <p>Your data is stored in two places. To fully delete it:</p>
   <ol>
     <li><strong>Uninstall the Chrome Extension</strong> (all local data will be automatically removed)</li>
-    <li><strong>Send an email to teahouse.ok@gmail.com</strong> with your Facebook User ID, and we can assist in confirming deletion</li>
+    <li><strong>Clear remote D1 cache</strong> by visiting <code>https://fb-token-proxy.teahouse618.workers.dev/delete-all</code> in your browser</li>
+    <li><strong>Send an email to teahouse.ok@gmail.com</strong> with your Facebook User ID, and we can assist in confirming deletion of any remaining data</li>
   </ol>
   <p style="text-align:center; margin-top:20px;">
     <a href="mailto:teahouse.ok@gmail.com?subject=Data Deletion Request - LiveLingo&body=Hello, I am requesting deletion of all data associated with the LiveLingo extension. My Facebook User ID is: ______" class="btn">📧 Send Deletion Request Email</a>
@@ -109,6 +122,7 @@
 <p>A deletion request covers the following data:</p>
 <ul>
   <li>All Extension data stored in Chrome browser local storage</li>
+  <li>All cached translations stored in the Cloudflare D1 database</li>
   <li>Temporary request records in Cloudflare Worker logs (retention period does not exceed 24 hours)</li>
   <li>Any locally cached translation data associated with the Extension</li>
 </ul>
